@@ -1,22 +1,13 @@
-import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
-import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { viteSingleFile } from 'vite-plugin-singlefile'
+import path from 'node:path'
 
-export default defineConfig(() => {
-  return {
-    plugins: [react(), tailwindcss()],
-    resolve: {
-      alias: {
-        '@': path.resolve(__dirname, '.'),
-      },
-    },
-    server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
-    },
-  };
-});
+// SINGLE=1 gera um único index.html (usado para a pré-visualização publicada)
+export default defineConfig({
+  plugins: [react(), ...(process.env.SINGLE ? [viteSingleFile()] : [])],
+  resolve: { alias: { '@': path.resolve(__dirname, './src') } },
+  // Em desenvolvimento, /api é repassado ao back local (evita CORS).
+  server: { proxy: { '/api': 'http://127.0.0.1:8000' } },
+  build: process.env.SINGLE ? { outDir: 'dist-single' } : {},
+})

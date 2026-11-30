@@ -21,15 +21,33 @@ from sqlmodel import SQLModel
 # Carrega .env se existir (não sobrescreve variáveis já definidas).
 load_dotenv()
 
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
-    "postgresql+psycopg://postgres:postgres@localhost:5432/projeto_aneel",
+def _normalizar_url(url: str) -> str:
+    """Força o driver psycopg (v3).
+
+    O Neon/Vercel entregam ``postgres://`` ou ``postgresql://``; sem o sufixo
+    ``+psycopg`` o SQLAlchemy tentaria o psycopg2, que não está instalado.
+    """
+    for prefixo in ("postgres://", "postgresql://"):
+        if url.startswith(prefixo):
+            return "postgresql+psycopg://" + url[len(prefixo):]
+    return url
+
+
+DATABASE_URL = _normalizar_url(
+    os.environ.get(
+        "DATABASE_URL",
+        "postgresql+psycopg://postgres:postgres@localhost:5432/projeto_aneel",
+    )
 )
 
 
 def create_db_engine(url: str | None = None) -> Engine:
     """Cria a engine de banco. Sem conectividade obrigatória na criação."""
-    return create_engine(url or DATABASE_URL, future=True)
+    return create_engine(
+        _normalizar_url(url) if url else DATABASE_URL,
+        future=True,
+        pool_pre_ping=True,  # serverless (Vercel/Neon): descarta conexões mortas
+    )
 
 
 def create_session_factory(engine: Engine | None = None):

@@ -70,10 +70,7 @@ export function validarFormulario(form: InvoiceFormData): string[] {
     if (vazio(form.demandaContratadaForaPontaKw)) p.push('Demanda contratada fora de ponta (kW)');
   }
 
-  // Optante B como modalidade atual exige o critério do art. 292
-  if (mod === 'optante_b' && !optanteBInformado(form)) {
-    p.push('Optante B: informe a potência dos transformadores (kVA) ou o critério de hotelaria/refletores');
-  }
+  // Optante B como modalidade atual não exige o critério do art. 292: a unidade já foi enquadrada pela distribuidora.
 
   // Bandeira manual (B12): o valor em R$/kWh é obrigatório quando a automática está desligada.
   if (!form.bandeiraAutomatica && vazio(form.bandeiraManualRkwh)) p.push('Valor da bandeira (R$/kWh) — ou ligue a bandeira automática');
@@ -114,7 +111,13 @@ export function mesDoFormulario(form: InvoiceFormData): MesHistorico | null {
     e_ponta_kwh: num(form.consumoPonta),
     e_fora_ponta_kwh: num(form.consumoForaPonta),
   };
-  if (form.modalidadeAtual === 'verde') return { ...base, d_med_unica: num(form.demandaMedida) };
+  if (form.modalidadeAtual === 'verde') {
+    // Com a demanda medida por posto informada, o mês entra por posto (como o histórico de 4 valores):
+    // a Verde usa o maior dos dois e a Azul simulada usa cada posto, sem copiar a única na ponta.
+    if (form.demandaPontaKw !== null && form.demandaForaPontaKw !== null)
+      return { ...base, d_med_ponta: form.demandaPontaKw, d_med_fora_ponta: form.demandaForaPontaKw };
+    return { ...base, d_med_unica: num(form.demandaMedida) };
+  }
   if (form.modalidadeAtual === 'azul')
     return { ...base, d_med_ponta: num(form.demandaPontaKw), d_med_fora_ponta: num(form.demandaForaPontaKw) };
   return null;
@@ -205,7 +208,7 @@ export function montarMesesPlanejamento(form: InvoiceFormData): {
 export function premissasDeEntrada(form: InvoiceFormData): string[] {
   const p: string[] = [];
   if (ehGrupoA(form) && form.modalidadeAtual !== 'optante_b' && !optanteBInformado(form)) {
-    p.push('Optante B não avaliado: a potência dos transformadores (kVA) não foi informada.');
+    p.push('Optante B não avaliado: a demanda medida não confirma enquadramento no limite de 112,5 kW (art. 292).');
   }
   if (vazio(form.encargosAcl)) {
     p.push('E-PI sem encargos do ACL (ESS/EER, CCEE): informe em R$/MWh para um E-PI mais conservador.');

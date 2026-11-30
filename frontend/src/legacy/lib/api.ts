@@ -10,7 +10,7 @@ import { num } from './numeros';
 import type { BandeiraTarifaria, InvoiceFormData, TariffModalidade } from '../types/energy';
 
 const API_BASE: string =
-  (import.meta.env.VITE_API_BASE as string | undefined) ?? 'http://127.0.0.1:8000';
+  (import.meta.env.VITE_API_BASE as string | undefined) ?? ''; // mesmo domínio: o Vercel roteia /api para a API
 
 export const BASE_TARIFARIA = 'Tarifa de Aplicação';
 export const NAO_SE_APLICA = 'Não se aplica';
@@ -140,12 +140,13 @@ export function paraConsumidor(
       corpo.demanda_medida_unica_kw = form.demandaMedida;
       corpo.demanda_contratada_unica_kw = form.demandaContratada;
     }
-    corpo.potencia_transformadores_kva = num(form.potenciaTransformadoresKva);
-    corpo.cooperativa_eletrificacao_rural = form.cooperativaEletrificacaoRural;
-    corpo.hotelaria_turismo = form.hotelariaTurismo;
-    corpo.carga_refletores_kw = form.cargaRefletoresKw;
-    corpo.carga_instalada_total_kw = form.cargaInstaladaTotalKw;
   }
+  // Elegibilidade do Optante B (art. 292): vale para qualquer unidade do Grupo A, não só para quem já é Optante.
+  corpo.potencia_transformadores_kva = num(form.potenciaTransformadoresKva);
+  corpo.cooperativa_eletrificacao_rural = form.cooperativaEletrificacaoRural;
+  corpo.hotelaria_turismo = form.hotelariaTurismo;
+  corpo.carga_refletores_kw = form.cargaRefletoresKw;
+  corpo.carga_instalada_total_kw = form.cargaInstaladaTotalKw;
   return corpo;
 }
 

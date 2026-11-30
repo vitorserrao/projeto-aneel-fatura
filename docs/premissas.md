@@ -171,6 +171,24 @@ Todo número que vai para o artigo é conferido contra a fatura real: o cenário
 (sem CIP/reativo) e a DC ótima tem de ser coerente com a demanda medida
 (nunca o mínimo de 30 kW quando a unidade mede centenas de kW).
 
+### D8 — Tarifa Branca para o Optante B ("Optante B Branca", 20/11/2026)
+
+- **Decisão:** a unidade do Grupo A enquadrada no art. 292 pode ser faturada pela Tarifa
+  Convencional ("Optante B") ou pela Branca ("Optante B Branca"). A Branca busca a tarifa
+  do subgrupo B derivado da atividade (mesma regra do Optante B), em três postos
+  (ponta, intermediário, fora ponta), sem demanda nem ultrapassagem.
+- **Entrada do intermediário:** na fatura do Grupo A o fora ponta INCLUI o intermediário
+  (convenção do artigo XX ERIAC 2025: "fora ponta + intermediário" e, à parte, "exclusivamente
+  no período intermediário"). Logo `consumo_intermediario_kwh` é um subconjunto de
+  `consumo_fora_ponta_kwh`; na Branca: fora ponta = fora ponta − intermediário.
+- **Dado ausente não vira zero:** sem o consumo intermediário informado, a Branca não é
+  avaliada (entra em `indisponiveis` com o motivo). Também é vedada a pré-pagamento
+  (baixa renda e iluminação pública, igualmente vedadas, não são modeladas).
+- **Elegibilidade:** exige o enquadramento do art. 292 (mesmo critério do Optante B).
+- **Pendente:** planejamento anual, EPI e front ainda não exibem a Branca; fonte a conferir
+  no texto consolidado da REN 1.000/2021 (a nota da base só cita a vedação a baixa renda,
+  iluminação pública e pré-pagamento).
+
 ## O que o Sprint 1 NÃO implementa (permanece pendente)
 
 - ~~Fórmula do EPI (P2)~~ — ✅ implementada em `core/epi.py` (ver docs/epi.md).

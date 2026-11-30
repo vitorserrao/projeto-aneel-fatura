@@ -48,10 +48,10 @@ describe('B9 — dados escondidos não vão para a API', () => {
     for (const k of DEMANDA) expect(corpo).not.toHaveProperty(k);
   });
 
-  it('Verde não manda campos da Azul nem kVA; Azul não manda a demanda única', () => {
+  it('Verde não manda campos da Azul, mas manda o kVA (campo visível: elegibilidade do Optante B); Azul não manda a demanda única', () => {
     const verde = paraConsumidor({ ...exemploCopel(), demandaPontaKw: 99, potenciaTransformadoresKva: 75 });
     expect(verde).not.toHaveProperty('demanda_ponta_kw');
-    expect(verde).not.toHaveProperty('potencia_transformadores_kva');
+    expect(verde.potencia_transformadores_kva).toBe(75);
     const azul = paraConsumidor({ ...exemploCopel(), modalidadeAtual: 'azul', demandaPontaKw: 6.88, demandaForaPontaKw: 150.65, demandaContratadaPontaKw: 100, demandaContratadaForaPontaKw: 260 });
     expect(azul).not.toHaveProperty('demanda_medida_unica_kw');
     expect(azul.demanda_ponta_kw).toBe(6.88);
