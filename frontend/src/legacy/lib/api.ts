@@ -10,7 +10,7 @@ import { num } from './numeros';
 import type { BandeiraTarifaria, InvoiceFormData, TariffModalidade } from '../types/energy';
 
 const API_BASE: string =
-  (import.meta.env.VITE_API_BASE as string | undefined) ?? (import.meta.env.MODE === 'development' ? '' : 'http://127.0.0.1:8000');
+  (import.meta.env.VITE_API_BASE as string | undefined) ?? ''; // mesmo domínio: o Vercel roteia /api para a API
 
 export const BASE_TARIFARIA = 'Tarifa de Aplicação';
 export const NAO_SE_APLICA = 'Não se aplica';
