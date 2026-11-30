@@ -1,0 +1,260 @@
+{
+  "cemig": {
+    "titulo": "CEMIG-D · UC CEMIG-2 · A4 Verde · jan–dez/2023",
+    "optante_b": {
+      "elegivel": false,
+      "motivo": "Optante B (art. 292): exige transformadores ≤ 112,5 kVA (ou ≤ 1.125 kVA se cooperativa de eletrificação rural), hotelaria/turismo ou iluminação esportiva ≥ 2/3 da carga (atividades esportivas/parques agropecuários)."
+    },
+    "melhor_contrato_atual": "Verde",
+    "melhor_demanda_otimizada": "Azul",
+    "ganho": {
+      "total": 47715.57789393398,
+      "demanda": 40027.89712271129,
+      "modalidade": 7687.680771222687
+    },
+    "modalidades": [
+      {
+        "modalidade": "Azul",
+        "custo_contrato_atual": 823406.07,
+        "custo_demanda_otimizada": 650020.87,
+        "dc_atual": [
+          400.0,
+          400.0
+        ],
+        "dc_otima": [
+          200.0,
+          204.0
+        ],
+        "epi_simplificado": 297.1125902370257,
+        "epi_com_custos": 281.31662783912157
+      },
+      {
+        "modalidade": "Verde",
+        "custo_contrato_atual": 697736.45,
+        "custo_demanda_otimizada": 657708.55,
+        "dc_atual": 400.0,
+        "dc_otima": 204.0,
+        "epi_simplificado": 297.1125902370257,
+        "epi_com_custos": 281.31662783912157
+      }
+    ],
+    "series_mensais": {
+      "Azul · atual": [
+        52242.44,
+        54854.89,
+        68741.02,
+        62761.19,
+        63430.41,
+        72370.74,
+        67420.51,
+        76405.22,
+        77643.43,
+        77838.52,
+        79550.01,
+        70147.7
+      ],
+      "Azul · otimizada": [
+        38409.32,
+        41021.78,
+        55116.44,
+        48928.08,
+        49597.3,
+        56197.5,
+        51247.26,
+        60231.97,
+        67394.79,
+        62049.57,
+        65852.41,
+        53974.45
+      ],
+      "Verde · atual": [
+        38370.58,
+        42001.05,
+        62804.27,
+        53194.19,
+        55596.1,
+        62106.86,
+        53543.57,
+        67126.27,
+        68080.87,
+        69053.49,
+        70081.49,
+        55777.7
+      ],
+      "Verde · otimizada": [
+        34979.88,
+        38610.36,
+        59465.48,
+        49803.49,
+        52205.41,
+        58172.92,
+        49609.63,
+        63192.33,
+        66493.79,
+        65320.26,
+        68011.23,
+        51843.76
+      ]
+    },
+    "meses": [
+      "2023-01",
+      "2023-02",
+      "2023-03",
+      "2023-04",
+      "2023-05",
+      "2023-06",
+      "2023-07",
+      "2023-08",
+      "2023-09",
+      "2023-10",
+      "2023-11",
+      "2023-12"
+    ],
+    "demanda_medida": [
+      98.0,
+      165.0,
+      207.0,
+      189.0,
+      179.0,
+      168.0,
+      154.0,
+      189.0,
+      238.0,
+      214.0,
+      231.0,
+      200.0
+    ],
+    "avisos": [
+      "Demanda ótima calculada como referência: a adoção está sujeita às regras de alteração contratual da REN 1.000/2021 (não implementadas)."
+    ]
+  },
+  "copel": {
+    "titulo": "Copel · UC COPEL-1 · A4 Verde · mai/2022–abr/2023",
+    "optante_b": {
+      "elegivel": false,
+      "motivo": "Optante B (art. 292): exige transformadores ≤ 112,5 kVA (ou ≤ 1.125 kVA se cooperativa de eletrificação rural), hotelaria/turismo ou iluminação esportiva ≥ 2/3 da carga (atividades esportivas/parques agropecuários)."
+    },
+    "melhor_contrato_atual": "Verde",
+    "melhor_demanda_otimizada": "Verde",
+    "ganho": {
+      "total": 12393.96683215379,
+      "demanda": 12393.96683215379,
+      "modalidade": 0.0
+    },
+    "modalidades": [
+      {
+        "modalidade": "Azul",
+        "custo_contrato_atual": 226505.14,
+        "custo_demanda_otimizada": 105228.63,
+        "dc_atual": [
+          260.0,
+          260.0
+        ],
+        "dc_otima": [
+          30.0,
+          201.0
+        ],
+        "epi_simplificado": 265.0660714033046,
+        "epi_com_custos": 133.69642063630408
+      },
+      {
+        "modalidade": "Verde",
+        "custo_contrato_atual": 112334.21,
+        "custo_demanda_otimizada": 99940.24,
+        "dc_atual": 260.0,
+        "dc_otima": 201.0,
+        "epi_simplificado": 265.0660714033046,
+        "epi_com_custos": 133.69642063630408
+      }
+    ],
+    "series_mensais": {
+      "Azul · atual": [
+        18443.55,
+        19599.81,
+        15657.89,
+        18657.39,
+        19964.68,
+        21141.3,
+        19530.13,
+        18405.39,
+        18355.94,
+        18452.16,
+        18777.62,
+        19519.3
+      ],
+      "Azul · otimizada": [
+        8712.2,
+        9898.57,
+        5938.98,
+        8561.44,
+        9793.89,
+        10913.88,
+        9258.32,
+        8133.58,
+        8084.13,
+        8180.35,
+        8505.81,
+        9247.49
+      ],
+      "Verde · atual": [
+        9348.36,
+        10444.58,
+        6576.09,
+        9153.76,
+        10444.42,
+        11604.89,
+        9947.45,
+        8822.53,
+        8614.34,
+        8713.21,
+        8927.61,
+        9736.95
+      ],
+      "Verde · otimizada": [
+        8382.62,
+        9508.95,
+        5622.79,
+        8234.0,
+        9449.82,
+        10553.66,
+        8851.84,
+        7726.91,
+        7518.72,
+        7617.6,
+        7831.99,
+        8641.33
+      ]
+    },
+    "meses": [
+      "2022-04",
+      "2022-05",
+      "2022-06",
+      "2022-07",
+      "2022-08",
+      "2022-09",
+      "2022-10",
+      "2022-11",
+      "2022-12",
+      "2023-01",
+      "2023-02",
+      "2023-03"
+    ],
+    "demanda_medida": [
+      206.44,
+      208.11,
+      207.13,
+      210.47,
+      206.44,
+      203.39,
+      193.25,
+      191.68,
+      168.16,
+      156.55,
+      139.82,
+      150.65
+    ],
+    "avisos": [
+      "Demanda ótima calculada como referência: a adoção está sujeita às regras de alteração contratual da REN 1.000/2021 (não implementadas)."
+    ]
+  }
+}

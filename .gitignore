@@ -64,3 +64,6 @@ frontend/dist/
 
 # Dump do banco do lab: artefato grande e regenerável (pg_dump)
 infra_lab/*.dump
+
+# Dump do banco (vai para o Neon, não para o git)
+data/*.dump

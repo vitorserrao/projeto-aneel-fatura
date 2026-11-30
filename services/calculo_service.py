@@ -40,6 +40,7 @@ from core.motor_calculo import (
     _subclasse_b_por_atividade,
     _subgrupo_b_por_atividade,
     calcular_fatura,
+    motivo_branca_do_optante,
 )
 from core.models import (
     GRANDEZA_DEMANDA,
@@ -58,6 +59,24 @@ from infra.repositories.tarifa_repository import TarifaRepository, TarifaVigente
 # Base padrão da fatura: a que efetivamente chega ao consumidor
 # (regra explícita — Guia ANEEL "Base de Dados e Análise das Tarifas", pág. 2).
 BASE_PADRAO = "Tarifa de Aplicação"
+
+
+def _consumidor_branca_do_optante(consumidor: Consumidor) -> Consumidor:
+    """Perfil do Grupo A -> consumo por posto da Tarifa Branca (premissa D8).
+
+    Na fatura do Grupo A o fora ponta inclui o intermediário; na Branca os
+    três postos são exclusivos. Logo: fora ponta (Branca) = fora ponta da
+    fatura − intermediário. Levanta ``ValueError`` se a Branca não se aplica.
+    """
+    motivo = motivo_branca_do_optante(consumidor)
+    if motivo:
+        raise ValueError(motivo)
+    return replace(
+        consumidor,
+        consumo_fora_ponta_kwh=(
+            consumidor.consumo_fora_ponta_kwh - consumidor.consumo_intermediario_kwh
+        ),
+    )
 
 
 class CalculoService:
@@ -206,14 +225,21 @@ class CalculoService:
             )
 
         m = modalidade.strip().title()
+        # "Optante B Branca": Grupo A (art. 292) faturado pela Tarifa Branca do
+        # subgrupo B da atividade. Daqui em diante segue o caminho da Branca,
+        # com o consumo por posto já convertido (intermediário exclusivo).
+        optante_branca = m == "Optante B Branca"
+        if optante_branca:
+            consumidor = _consumidor_branca_do_optante(consumidor)
+            m = "Branca"
         caminho_b = m in ("Optante B", "Convencional Monômia", "Branca")
         classe_filtro = _filtro_b_ou_none(consumidor.classe) if caminho_b else None
         subclasse_filtro = (
             _filtro_b_ou_none(consumidor.subclasse) if caminho_b else None
         )
-        if m == "Optante B":
+        if m == "Optante B" or optante_branca:
             subgrupo_busca = _subgrupo_b_por_atividade(consumidor.atividade)
-            modalidade_busca = "Convencional"
+            modalidade_busca = "Branca" if optante_branca else "Convencional"
             if classe_filtro is None:
                 classe_filtro = _classe_b_por_atividade(consumidor.atividade)
                 subclasse_filtro = _subclasse_b_por_atividade(consumidor.atividade)
@@ -367,16 +393,23 @@ class CalculoService:
             )
 
         m = modalidade.strip().title()
+        # "Optante B Branca": Grupo A (art. 292) faturado pela Tarifa Branca do
+        # subgrupo B da atividade. Daqui em diante segue o caminho da Branca,
+        # com o consumo por posto já convertido (intermediário exclusivo).
+        optante_branca = m == "Optante B Branca"
+        if optante_branca:
+            consumidor = _consumidor_branca_do_optante(consumidor)
+            m = "Branca"
         caminho_b = m in ("Optante B", "Convencional Monômia", "Branca")
         classe_filtro = _filtro_b_ou_none(consumidor.classe) if caminho_b else None
         subclasse_filtro = (
             _filtro_b_ou_none(consumidor.subclasse) if caminho_b else None
         )
-        if m == "Optante B":
+        if m == "Optante B" or optante_branca:
             # Grupo A faturado como Grupo B (art. 292): usa a tarifa
             # Convencional do subgrupo B derivado da atividade econômica.
             subgrupo_busca = _subgrupo_b_por_atividade(consumidor.atividade)
-            modalidade_busca = "Convencional"
+            modalidade_busca = "Branca" if optante_branca else "Convencional"
             if classe_filtro is None:
                 # Decisão do usuário: o optante NÃO precisa informar a
                 # categoria — classe e subclasse são derivadas da atividade

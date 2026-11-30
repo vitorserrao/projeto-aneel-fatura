@@ -71,4 +71,4 @@ def test_optante_b_refletores_exige_atividade_esportiva():
 
 
 def test_modalidades_grupo_a_catalogo():
-    assert MODALIDADES_GRUPO_A == ("AZUL", "VERDE", "OPTANTE B")
+    assert MODALIDADES_GRUPO_A == ("AZUL", "VERDE", "OPTANTE B", "OPTANTE B BRANCA")

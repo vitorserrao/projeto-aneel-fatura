@@ -1,0 +1,20 @@
+# Configuração de deploy da API no Vercel.
+# O Vercel procura um FastAPI chamado `app`; como existe app/main.py (Streamlit),
+# o entrypoint é fixado explicitamente na API.
+[project]
+name = "projeto-aneel-api"
+version = "0.3.0"
+requires-python = ">=3.12"
+# Só o que a API precisa em produção (sem Streamlit, pandas, scipy, pytest).
+# Para desenvolvimento local continue usando requirements.txt.
+dependencies = [
+    "pydantic>=2.7,<3",
+    "fastapi>=0.115,<1",
+    "sqlmodel>=0.0.22,<1",
+    "sqlalchemy>=2.0,<3",
+    "psycopg[binary]>=3.2,<4",
+    "python-dotenv>=1.0,<2",
+]
+
+[tool.vercel]
+entrypoint = "api.main:app"

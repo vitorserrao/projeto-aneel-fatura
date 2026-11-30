@@ -11,22 +11,22 @@
  */
 export const COR = {
   // marca / interface
-  tinta: '#13232E',
-  texto2: '#5B6B76',
-  fundo: '#F3F5F7',
-  borda: '#DCE3E8',
-  borda2: '#EDF1F4',
-  acento: '#F2A900',
+  tinta: 'var(--ink)',
+  texto2: 'var(--ink-2)',
+  fundo: 'var(--paper)',
+  borda: 'var(--line)',
+  borda2: 'var(--line-2)',
+  acento: 'var(--energia)',
   // dado
-  verde: '#1F8A4C',
-  azul: '#2B59C3',
-  acl: '#51607A',
-  alerta: '#C2410C',
-  te: '#B47600',
-  demanda: '#8A5CC2',
-  fio: '#2A9DB0',
-  tributos: '#9AA5AE',
-  outros: '#C9D2D8',
+  verde: 'var(--verde)',
+  azul: 'var(--azul)',
+  acl: 'var(--acl)',
+  alerta: 'var(--alerta)',
+  te: 'var(--te)',
+  demanda: 'var(--demanda)',
+  fio: 'var(--fio)',
+  tributos: 'var(--tributos)',
+  outros: 'var(--outros)',
 } as const;
 
 /** Cores da composição do custo, na ordem em que aparecem nos gráficos. */
@@ -42,9 +42,9 @@ export const FATIAS_CUSTO = [
 export const COR_MODALIDADE: Record<string, string> = {
   Verde: COR.verde,
   Azul: COR.azul,
-  'Optante B': '#7A8792',
-  Branca: '#7A8792',
-  'Convencional Monômia': '#7A8792',
+  'Optante B': 'var(--optante)',
+  Branca: 'var(--optante)',
+  'Convencional Monômia': 'var(--optante)',
 };
 
 export const corModalidade = (m: string): string => COR_MODALIDADE[m] ?? COR.texto2;

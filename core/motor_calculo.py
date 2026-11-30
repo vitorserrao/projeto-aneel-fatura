@@ -170,7 +170,7 @@ _FATOR_POTENCIA_REF = 0.92  # REN 1.000/2021
 _SUBGRUPOS_VERDE = {"A3A", "A4", "AS"}
 
 # Modalidades do Grupo A suportadas pelo sistema.
-MODALIDADES_GRUPO_A = ("AZUL", "VERDE", "OPTANTE B")
+MODALIDADES_GRUPO_A = ("AZUL", "VERDE", "OPTANTE B", "OPTANTE B BRANCA")
 MODALIDADES_GRUPO_B = ("CONVENCIONAL MONÔMIA", "BRANCA")
 
 _LIMITE_OPTANTE_B_KVA = 112.5
@@ -295,6 +295,36 @@ def elegivel_optante_b(consumidor) -> bool:
     return 0 < consumidor.potencia_transformadores_kva <= limite
 
 
+def motivo_branca_do_optante(consumidor) -> str | None:
+    """Por que a Tarifa Branca não se aplica ao optante (None se aplicável).
+
+    A unidade do Grupo A enquadrada no art. 292 pode ser faturada pela tarifa
+    Convencional ("Optante B") ou pela Branca. A Branca:
+
+    - é vedada a pré-pagamento (baixa renda e iluminação pública, também
+      vedadas, não são modeladas);
+    - exige o consumo do posto intermediário (1 h antes e 1 h depois da ponta).
+      Na fatura do Grupo A esse consumo está DENTRO do fora ponta, então
+      ``consumo_intermediario_kwh`` é um subconjunto de
+      ``consumo_fora_ponta_kwh`` (premissa D8). Dado ausente não vira zero:
+      sem o intermediário a Branca não é avaliada.
+    """
+    if getattr(consumidor, "pre_pagamento", False):
+        return "Tarifa Branca é vedada a unidades com pré-pagamento."
+    inter = consumidor.consumo_intermediario_kwh
+    if not inter or inter <= 0:
+        return (
+            "Tarifa Branca exige o consumo no horário intermediário "
+            "(1 hora antes e 1 hora depois da ponta), que não foi informado."
+        )
+    if inter > consumidor.consumo_fora_ponta_kwh:
+        return (
+            "O consumo intermediário informado é maior que o fora ponta; "
+            "na fatura do Grupo A o fora ponta já inclui o intermediário."
+        )
+    return None
+
+
 def modalidades_elegiveis(consumidor) -> list[str]:
     """Modalidades do Grupo A elegíveis para o perfil.
 
@@ -307,6 +337,8 @@ def modalidades_elegiveis(consumidor) -> list[str]:
         elegiveis.append("VERDE")
     if elegivel_optante_b(consumidor):
         elegiveis.append("OPTANTE B")
+        if motivo_branca_do_optante(consumidor) is None:
+            elegiveis.append("OPTANTE B BRANCA")
     return elegiveis
 
 
@@ -334,6 +366,10 @@ def motivo_indisponibilidade(modalidade: str, consumidor) -> str | None:
             "hotelaria/turismo ou iluminação esportiva ≥ 2/3 da carga "
             "(atividades esportivas/parques agropecuários)."
         )
+    if m == "OPTANTE B BRANCA":
+        if not elegivel_optante_b(consumidor):
+            return motivo_indisponibilidade("OPTANTE B", consumidor)
+        return motivo_branca_do_optante(consumidor)
     return f"Modalidade {modalidade!r} fora do escopo do Grupo A (Azul/Verde/Optante B)"
 
 
@@ -686,10 +722,11 @@ def _dividir_demanda_isenta(consumidor, linhas, demanda_unica, isenta_kw=None):
             if demanda_unica:
                 medida = consumidor.demanda_medida_unica_kw
             else:
+                # "FORA PONTA" contém "PONTA": testar o fora de ponta primeiro.
                 medida = (
-                    consumidor.demanda_ponta_kw
-                    if POSTO_PONTA in l.descricao
-                    else consumidor.demanda_fora_ponta_kw
+                    consumidor.demanda_fora_ponta_kw
+                    if "FORA PONTA" in l.descricao
+                    else consumidor.demanda_ponta_kw
                 )
             faturada = l.quantidade
             parcela_isenta = (
