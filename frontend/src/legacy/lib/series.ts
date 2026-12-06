@@ -9,9 +9,8 @@
  * os totais do planejamento (±R$ 1) — se não bater, a tela mostra o aviso.
  */
 import { num } from './numeros';
-import { BASE_TARIFARIA, NAO_SE_APLICA, FaturaApi, MesHistorico, PlanejamentoApi, mensagemErro, postFatura } from './api';
+import { BASE_TARIFARIA, NAO_SE_APLICA, FaturaApi, MesHistorico, PlanejamentoApi, mensagemErro, postFaturasLote } from './api';
 import { Contrato, contratoDoPlanejamento } from './cenarios';
-import { executarComLimite } from './pool';
 import type { InvoiceFormData } from '../types/energy';
 
 export type ModSerie = 'Verde' | 'Azul';
@@ -194,13 +193,11 @@ export async function calcularSeries(
       alvos.push({ s, i, tipo: 'atual' }, { s, i, tipo: 'otima' }, { s, i, tipo: 'sem' });
     });
   }
-  const resultados = await executarComLimite(
-    alvos.map(({ s, i, tipo }) => () => {
+  const resultados = await postFaturasLote(
+    alvos.map(({ s, i, tipo }) => {
       const contrato = tipo === 'atual' ? s.contratoAtual : s.contratoOtimo;
-      const p = pedidoMes(form, base[i], s.modalidade, contrato, tipo !== 'sem');
-      return postFatura(p.corpo, p.params);
+      return pedidoMes(form, base[i], s.modalidade, contrato, tipo !== 'sem');
     }),
-    6,
     aoProgredir,
   );
 
@@ -286,13 +283,11 @@ export async function calcularCurva(
   for (const dc of pontos) base.forEach((_, i) => {
     if (!cache.has(chave(dc, i))) faltam.push({ dc, i });
   });
-  const rs = await executarComLimite(
-    faltam.map(({ dc, i }) => () => {
+  const rs = await postFaturasLote(
+    faltam.map(({ dc, i }) => {
       const contrato: Contrato = mod === 'Verde' ? { unica: dc } : { ponta: pontaFixa ?? dc, fora: dc };
-      const p = pedidoMes(form, base[i], mod, contrato, true);
-      return postFatura(p.corpo, p.params);
+      return pedidoMes(form, base[i], mod, contrato, true);
     }),
-    6,
     aoProgredir,
   );
   rs.forEach((r, k) => cache.set(chave(faltam[k].dc, faltam[k].i), r.ok ? r.valor.fatura.custo_total : null));

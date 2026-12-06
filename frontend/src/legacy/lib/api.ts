@@ -7,6 +7,7 @@
  * Nenhuma regra de negócio vive aqui além do mapeamento de contrato.
  */
 import { num } from './numeros';
+import { ResultadoTarefa, executarComLimite } from './pool';
 import type { BandeiraTarifaria, InvoiceFormData, TariffModalidade } from '../types/energy';
 
 const API_BASE: string =
@@ -336,6 +337,81 @@ export function postFatura(
   params: Record<string, string>,
 ): Promise<FaturaResponseApi> {
   return postJson('/api/calculo/fatura', corpo, params) as Promise<FaturaResponseApi>;
+}
+
+/** Um pedido de fatura já montado (corpo + query params do endpoint avulso). */
+export type PedidoFatura = { corpo: Record<string, unknown>; params: Record<string, string> };
+
+type ItemLoteApi = { ok: boolean; resultado: FaturaResponseApi | null; status: number | null; detail: string | null };
+
+/** Itens por requisição de lote (a API aceita até 300). */
+export const TAMANHO_LOTE = 60;
+/** Lotes enviados ao mesmo tempo. */
+const LOTES_SIMULTANEOS = 4;
+
+/**
+ * Várias faturas com POST /api/calculo/faturas/lote: troca centenas de
+ * chamadas avulsas (cada uma pagando a latência da rede e do servidor) por
+ * poucos lotes. Mesmo resultado item a item, na ordem dos pedidos, no mesmo
+ * formato de `executarComLimite` (falha de um item não derruba os outros).
+ *
+ * Se a API ainda não tiver o lote (404/405, deploy antigo), cai para as
+ * chamadas avulsas.
+ */
+export async function postFaturasLote(
+  pedidos: PedidoFatura[],
+  aoProgredir?: (feitas: number, total: number) => void,
+): Promise<ResultadoTarefa<FaturaResponseApi>[]> {
+  const total = pedidos.length;
+  const resultados: ResultadoTarefa<FaturaResponseApi>[] = new Array(total);
+  let feitas = 0;
+  aoProgredir?.(0, total);
+  const avisar = (n: number) => {
+    feitas += n;
+    aoProgredir?.(feitas, total);
+  };
+
+  const fatias: number[] = [];
+  for (let i = 0; i < total; i += TAMANHO_LOTE) fatias.push(i);
+
+  await executarComLimite(
+    fatias.map((ini) => async () => {
+      const grupo = pedidos.slice(ini, ini + TAMANHO_LOTE);
+      try {
+        const resp = (await postJson(
+          '/api/calculo/faturas/lote',
+          { itens: grupo.map((p) => ({ consumidor: p.corpo, params: p.params })) },
+          {},
+        )) as { resultados: ItemLoteApi[] };
+        resp.resultados.forEach((r, k) => {
+          resultados[ini + k] =
+            r.ok && r.resultado
+              ? { ok: true, valor: r.resultado }
+              : {
+                  ok: false,
+                  erro: new ApiError('POST /api/calculo/fatura', r.status ?? 500, r.detail ?? 'erro no lote', grupo[k].corpo),
+                };
+        });
+        avisar(grupo.length);
+      } catch (erro) {
+        if (erro instanceof ApiError && (erro.status === 404 || erro.status === 405)) {
+          const avulsos = await executarComLimite(
+            grupo.map((p) => () => postFatura(p.corpo, p.params)),
+            6,
+            (f) => {
+              if (f > 0) avisar(1);
+            },
+          );
+          avulsos.forEach((r, k) => (resultados[ini + k] = r));
+          return;
+        }
+        grupo.forEach((_, k) => (resultados[ini + k] = { ok: false, erro }));
+        avisar(grupo.length);
+      }
+    }),
+    LOTES_SIMULTANEOS,
+  );
+  return resultados;
 }
 
 export function compararModalidades(
