@@ -7,6 +7,7 @@ Não contém fórmula tarifária — apenas expõe o ``CalculoService``.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from typing import Annotated
 
@@ -14,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from core.models import Consumidor as CoreConsumidor
 from infra.database import get_session_factory
+from infra.repositories.cache_repository import TarifaRepositoryCache
 from infra.repositories.tarifa_repository import TarifaRepository
 from schemas.consumidor import Consumidor
 from schemas.fatura import (
@@ -22,6 +24,9 @@ from schemas.fatura import (
     FaturaOut,
     FaturaResponse,
     LinhaFaturaOut,
+    LoteFaturaRequest,
+    LoteFaturaResponse,
+    ResultadoItemLote,
     ModalidadeIndisponivelOut,
     Nota,
 )
@@ -40,6 +45,19 @@ def _calculo_service() -> CalculoService:
 
 
 _Calculo = Annotated[CalculoService, Depends(_calculo_service)]
+
+
+def _calculo_service_lote() -> CalculoService:
+    # Um cache de tarifas por requisição: os itens do lote repetem as mesmas
+    # consultas (mesma distribuidora/subgrupo/mês, muda só a DC).
+    return CalculoService(TarifaRepositoryCache(TarifaRepository(get_session_factory())))
+
+
+_CalculoLote = Annotated[CalculoService, Depends(_calculo_service_lote)]
+
+# Itens do lote em paralelo: as consultas ao banco liberam o GIL. Fica abaixo
+# do pool padrão do SQLAlchemy (5 + 10 de overflow).
+_TRABALHADORES_LOTE = 6
 
 
 def _epi_service() -> EPIService:
@@ -220,6 +238,33 @@ def calcular_fatura(
     for tipo, mensagem in avisos:
         notas.append(Nota(tipo=tipo, mensagem=mensagem))
     return FaturaResponse(fatura=fatura, notas=notas)
+
+
+@router.post(
+    "/calculo/faturas/lote", response_model=LoteFaturaResponse, tags=["calculo"]
+)
+def calcular_faturas_lote(pedido: LoteFaturaRequest, svc: _CalculoLote) -> LoteFaturaResponse:
+    """Várias faturas numa requisição só (mesmo cálculo de ``/calculo/fatura``).
+
+    Os resultados vêm na ordem dos itens. Um item com erro devolve
+    ``ok=false`` com o mesmo ``status``/``detail`` da chamada avulsa, sem
+    derrubar os outros.
+    """
+
+    def um(item) -> ResultadoItemLote:
+        try:
+            r = calcular_fatura(item.consumidor, svc, **item.params.model_dump())
+            return ResultadoItemLote(ok=True, resultado=r)
+        except HTTPException as exc:
+            return ResultadoItemLote(ok=False, status=exc.status_code, detail=str(exc.detail))
+        except ValueError as exc:
+            return ResultadoItemLote(ok=False, status=422, detail=str(exc))
+
+    n = min(_TRABALHADORES_LOTE, len(pedido.itens))
+    if n <= 1:
+        return LoteFaturaResponse(resultados=[um(i) for i in pedido.itens])
+    with ThreadPoolExecutor(max_workers=n) as ex:
+        return LoteFaturaResponse(resultados=list(ex.map(um, pedido.itens)))
 
 
 def _fatura_out(

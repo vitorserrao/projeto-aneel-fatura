@@ -9,6 +9,7 @@
 | Endpoint | Uso no front |
 |---|---|
 | `POST /api/calculo/fatura?modalidade=...` | Fatura de UMA modalidade (`FaturaResponse{fatura, notas}`) |
+| `POST /api/calculo/faturas/lote` | Várias faturas numa requisição (`{itens:[{consumidor, params}]}` → `{resultados:[{ok, resultado, status, detail}]}`), usado pelas séries mensais e pela curva de DC |
 | `POST /api/calculo/comparar` | Ranking Azul×Verde×Optante B (`ComparacaoResponse{comparacao{disponiveis, indisponiveis, melhor}, notas}`) |
 | `GET /api/distribuidoras` | Lista real de distribuidoras (substitui `DISTRIBUTORS` hardcoded) |
 | `GET /api/subgrupos` | Subgrupos reais do banco (substitui `SUBGROUPS` hardcoded) |
@@ -24,6 +25,29 @@
   relatório (o front mostra o erro e não estima valores). O custo no ACL só
   aparece quando há proposta: `custo ACR − (E-PI − preço) × base ACL`.
 - CORS configurado em `api/main.py` (`FRONTEND_ORIGINS`).
+
+### Atualização 06/12/2026 — lote de faturas (desempenho)
+
+Medição no deploy: uma análise disparava **~240 `POST /api/calculo/fatura`**
+(séries mensais 12 × 2 × 3 + curva de DC ~13–15 pontos × 12 meses), cada uma
+com ~300–400 ms de espera; com o navegador limitado a 6 simultâneas, eram
+~19 s só nessa etapa. As respostas tinham menos de 1,2 KB: o tempo era rede +
+servidor por chamada, não volume de dados.
+
+- **`POST /api/calculo/faturas/lote`** (`api/routers/calculo.py`): mesmo
+  cálculo do `/fatura` para até 300 itens. `params` são os mesmos query params
+  do avulso, com os mesmos defaults e limites (`schemas.fatura.ParametrosFatura`).
+  Resultado na ordem dos itens; item com erro vem `ok=false` com o mesmo
+  `status`/`detail` do avulso, sem derrubar o lote.
+- **Cache por requisição** (`infra/repositories/cache_repository.py`): os itens
+  repetem as mesmas consultas de tarifa (muda a DC, não a distribuidora/mês);
+  cada combinação vai ao banco uma vez. Vive só durante a requisição, então
+  nunca serve tarifa velha. Itens calculados em paralelo (6 threads).
+- **Front** (`postFaturasLote` em `frontend/src/legacy/lib/api.ts`): divide em
+  lotes de 60, até 4 ao mesmo tempo, mantém o formato de `executarComLimite`.
+  Se a API devolver 404/405 (deploy antigo), cai para as chamadas avulsas.
+- Nenhuma regra tarifária mudou: testes `tests/unit/test_faturas_lote.py`
+  conferem item a item que o lote dá a mesma resposta do avulso.
 
 ### Atualização 06/11/2026 — simulação front × API real
 

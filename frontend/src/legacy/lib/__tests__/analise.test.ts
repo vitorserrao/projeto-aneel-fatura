@@ -140,7 +140,7 @@ describe('B5 — séries mensais', () => {
   });
 
   it('48 faturas mensais (+ ótima sem tributos), soma confere com o planejamento', async () => {
-    const { chamadas, fatura } = instalarApiFake();
+    const { chamadas, fatura, faturasPedidas } = instalarApiFake();
     const base = mesesBase(meses);
     // Planejamento "verdadeiro" = soma das faturas da API simulada.
     const somaMod = (mod: 'Verde' | 'Azul', c: { unica: number } | { ponta: number; fora: number }) =>
@@ -156,7 +156,10 @@ describe('B5 — séries mensais', () => {
 
     const progresso: number[] = [];
     const r = await calcularSeries(form, plano, meses, (f) => progresso.push(f));
-    expect(chamadas.filter((c) => c.path === '/api/calculo/fatura')).toHaveLength(12 * 2 * 3);
+    expect(faturasPedidas()).toBe(12 * 2 * 3);
+    // Tudo em lotes: 72 faturas em 2 requisições, nenhuma avulsa.
+    expect(chamadas.filter((c) => c.path === '/api/calculo/faturas/lote')).toHaveLength(2);
+    expect(chamadas.filter((c) => c.path === '/api/calculo/fatura')).toHaveLength(0);
     expect(progresso.at(-1)).toBe(72);
     const verde = r.series.find((s) => s.modalidade === 'Verde')!;
     expect(verde.atual.every((v) => v !== null)).toBe(true);

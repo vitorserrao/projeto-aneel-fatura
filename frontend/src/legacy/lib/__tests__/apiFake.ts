@@ -60,7 +60,7 @@ function fatura(corpo: Record<string, number | string>, params: URLSearchParams)
   };
 }
 
-export function instalarApiFake(opcoes: { planejamento?: unknown; falharEpi?: string } = {}) {
+export function instalarApiFake(opcoes: { planejamento?: unknown; falharEpi?: string; semLote?: boolean } = {}) {
   const chamadas: Chamada[] = [];
   const fetchFake = vi.fn(async (url: string, init?: { body?: string }) => {
     const u = new URL(url);
@@ -69,6 +69,17 @@ export function instalarApiFake(opcoes: { planejamento?: unknown; falharEpi?: st
     const json = (o: unknown, status = 200) =>
       ({ ok: status < 400, status, json: async () => o, text: async () => JSON.stringify(o) }) as unknown as Response;
     if (u.pathname === '/api/calculo/fatura') return json(fatura(corpo, u.searchParams));
+    if (u.pathname === '/api/calculo/faturas/lote') {
+      if (opcoes.semLote) return json({ detail: 'Not Found' }, 404);
+      const itens = corpo.itens as { consumidor: Record<string, number | string>; params: Record<string, string> }[];
+      return json({
+        resultados: itens.map((it) =>
+          it.consumidor.distribuidora === 'ERRO'
+            ? { ok: false, resultado: null, status: 422, detail: 'distribuidora sem tarifa vigente' }
+            : { ok: true, resultado: fatura(it.consumidor, new URLSearchParams(it.params)), status: null, detail: null },
+        ),
+      });
+    }
     if (u.pathname === '/api/calculo/comparar') {
       return json({
         comparacao: {
@@ -89,5 +100,17 @@ export function instalarApiFake(opcoes: { planejamento?: unknown; falharEpi?: st
     return json({ detail: 'rota desconhecida' }, 404);
   });
   vi.stubGlobal('fetch', fetchFake);
-  return { chamadas, fetchFake, fatura };
+  /** Faturas pedidas, avulsas ou dentro de lotes. */
+  const faturasPedidas = () =>
+    chamadas.reduce(
+      (n, c) =>
+        n +
+        (c.path === '/api/calculo/fatura'
+          ? 1
+          : c.path === '/api/calculo/faturas/lote'
+            ? (c.corpo.itens as unknown as unknown[]).length
+            : 0),
+      0,
+    );
+  return { chamadas, fetchFake, fatura, faturasPedidas };
 }
