@@ -10,18 +10,27 @@ import { TelaComparativo } from '@/screens/Comparativo'
 
 const ETAPAS = ['Dados da fatura', 'Fatura calculada', 'Comparativo e EPI'] as const
 
+// Tema claro é o padrão. Só vale outro tema se a pessoa escolheu no botão
+// (guardado em "tema-escolhido"). A chave antiga "tema" era gravada sozinha a
+// partir do tema do sistema operacional, por isso não é mais lida.
 function useTema() {
-  const [tema, setTema] = useState<'light' | 'dark'>(() => {
+  const [tema, setTemaEstado] = useState<'light' | 'dark'>(() => {
     try {
-      const s = localStorage.getItem('tema')
+      const s = localStorage.getItem('tema-escolhido')
       if (s === 'light' || s === 'dark') return s
     } catch { /* sem storage */ }
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    return 'light'
   })
   useEffect(() => {
     document.documentElement.dataset.theme = tema
-    try { localStorage.setItem('tema', tema) } catch { /* sem storage */ }
   }, [tema])
+  const setTema = (t: 'light' | 'dark') => {
+    setTemaEstado(t)
+    try {
+      localStorage.setItem('tema-escolhido', t)
+      localStorage.removeItem('tema')
+    } catch { /* sem storage */ }
+  }
   return [tema, setTema] as const
 }
 
